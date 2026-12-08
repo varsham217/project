@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Megamp | Battery Warranty Claims Dashboard</title>
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --brand-navy: #0f2537;
+      --brand-orange: #f97316;
+      --brand-orange-hover: #ea580c;
+
+      /* Status Palette */
+      --status-new-bg: #eff6ff;
+      --status-new-text: #1d4ed8;
+      --status-new-border: #bfdbfe;
+
+      --status-insp-bg: #fffbeb;
+      --status-insp-text: #b45309;
+      --status-insp-border: #fde68a;
+
+      --status-appr-bg: #ecfdf5;
+      --status-appr-text: #047857;
+      --status-appr-border: #a7f3d0;
+
+      --status-rej-bg: #fef2f2;
+      --status-rej-text: #b91c1c;
+      --status-rej-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      background-color: var(--brand-navy);
+      color: #ffffff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--brand-orange);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      background-color: var(--brand-orange);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.75rem 2rem 3rem;
+    }
+
+    /* Summary Cards Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .stat-card.active {
+      border-color: var(--brand-navy);
+      box-shadow: 0 0 0 2px rgba(15, 37, 55, 0.12);
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+    }
+
+    .stat-card[data-filter="All"]::before { background-color: var(--brand-navy); }
+    .stat-card[data-filter="New"]::before { background-color: #2563eb; }
+    .stat-card[data-filter="Inspection"]::before { background-color: #d97706; }
+    .stat-card[data-filter="Approved"]::before { background-color: #059669; }
+    .stat-card[data-filter="Rejected"]::before { background-color: #dc2626; }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px 10px 0 0;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: none;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 260px;
+      max-width: 400px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.55rem 0.9rem 0.55rem 2.3rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--brand-navy);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-select {
+      padding: 0.52rem 2rem 0.52rem 0.8rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      background-color: #ffffff;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-select:focus {
+      border-color: var(--brand-navy);
+    }
+
+    .results-count {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-left: 0.5rem;
+    }
+
+    /* Table Wrapper */
+    .table-wrapper {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 0 0 10px 10px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead {
+      background-color: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      padding: 0.85rem 1.15rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.9rem 1.15rem;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .claim-no {
+      font-weight: 700;
+      color: var(--brand-navy);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+    }
+
+    .serial-no {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      background: #f1f5f9;
+      padding: 0.2rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-new {
+      background-color: var(--status-new-bg);
+      color: var(--status-new-text);
+      border-color: var(--status-new-border);
+    }
+
+    .badge-inspection {
+      background-color: var(--status-insp-bg);
+      color: var(--status-insp-text);
+      border-color: var(--status-insp-border);
+    }
+
+    .badge-approved {
+      background-color: var(--status-appr-bg);
+      color: var(--status-appr-text);
+      border-color: var(--status-appr-border);
+    }
+
+    .badge-rejected {
+      background-color: var(--status-rej-bg);
+      color: var(--status-rej-text);
+      border-color: var(--status-rej-border);
+    }
+
+    /* Action Buttons */
+    .action-group {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .btn-action {
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-inspect {
+      background-color: var(--brand-navy);
+      color: #ffffff;
+    }
+
+    .btn-inspect:hover {
+      background-color: #1e3a5f;
+    }
+
+    .btn-approve {
+      background-color: #059669;
+      color: #ffffff;
+    }
+
+    .btn-approve:hover {
+      background-color: #047857;
+    }
+
+    .btn-reject {
+      background-color: #ffffff;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .btn-reject:hover {
+      background-color: #fef2f2;
+      border-color: #dc2626;
+    }
+
+    .stage-final {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      font-size: 0.95rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background-color: var(--brand-navy);
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      border-left: 4px solid var(--brand-orange);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 1rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+      .container {
+        padding: 1.25rem 1rem;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div class="brand-title">
+        <h1>Megamp Warranty Operations</h1>
+        <p>Battery Claims Triage &amp; Inspection Portal</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-reset" id="resetDataBtn" title="Restore initial 15 sample claims">
+        Reset Sample Data
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Cards -->
+    <section class="summary-grid" aria-label="Claims Summary">
+      <div class="stat-card active" data-filter="All" role="button" tabindex="0">
+        <div class="stat-label">Total Claims</div>
+        <div class="stat-value" id="countTotal">0</div>
+        <div class="stat-sub">All recorded claims</div>
+      </div>
+      <div class="stat-card" data-filter="New" role="button" tabindex="0">
+        <div class="stat-label">New</div>
+        <div class="stat-value" id="countNew">0</div>
+        <div class="stat-sub">Awaiting triage</div>
+      </div>
+      <div class="stat-card" data-filter="Inspection" role="button" tabindex="0">
+        <div class="stat-label">Inspection</div>
+        <div class="stat-value" id="countInspection">0</div>
+        <div class="stat-sub">Lab &amp; diagnostics</div>
+      </div>
+      <div class="stat-card" data-filter="Approved" role="button" tabindex="0">
+        <div class="stat-label">Approved</div>
+        <div class="stat-value" id="countApproved">0</div>
+        <div class="stat-sub">Replacement authorized</div>
+      </div>
+      <div class="stat-card" data-filter="Rejected" role="button" tabindex="0">
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value" id="countRejected">0</div>
+        <div class="stat-sub">Out of warranty / misuse</div>
+      </div>
+    </section>
+
+    <!-- Search and Filter Controls -->
+    <section class="controls-bar" aria-label="Filter and Search Controls">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">&#128269;</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search by claim no. (WC-1001) or serial..."
+          aria-label="Search by claim number or serial"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="statusFilter" class="filter-label">Status:</label>
+        <select id="statusFilter" class="filter-select">
+          <option value="All">All Statuses</option>
+          <option value="New">New</option>
+          <option value="Inspection">Inspection</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <span class="results-count" id="resultsCount">Showing 15 of 15 claims</span>
+      </div>
+    </section>
+
+    <!-- Claims Table -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Claim No</th>
+            <th scope="col">Battery Serial</th>
+            <th scope="col">Battery Model</th>
+            <th scope="col">City</th>
+            <th scope="col">Filed Date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Workflow Action</th>
+          </tr>
+        </thead>
+        <tbody id="claimsTableBody">
+          <!-- Rows rendered dynamically by JavaScript -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // 15 sample warranty claims stored in-memory
+    const INITIAL_CLAIMS = [
+      {
+        claimNo: "WC-1001",
+        serial: "MB12-240518-0042",
+        model: "MB-12V-100Ah",
+        city: "Mysuru",
+        date: "2026-11-28",
+        status: "Inspection"
+      },
+      {
+        claimNo: "WC-1002",
+        serial: "MB48-250112-0198",
+        model: "MB-48V-50Ah-LiFePO4",
+        city: "Bengaluru",
+        date: "2026-11-29",
+        status: "New"
+      },
+      {
+        claimNo: "WC-1003",
+        serial: "MB24-240803-0311",
+        model: "MB-24V-150Ah",
+        city: "Hubballi",
+        date: "2026-11-25",
+        status: "Approved"
+      },
+      {
+        claimNo: "WC-1004",
+        serial: "MB12-231119-0874",
+        model: "MB-12V-150Ah-Tubular",
+        city: "Mangaluru",
+        date: "2026-11-24",
+        status: "Rejected"
+      },
+      {
+        claimNo: "WC-1005",
+        serial: "MB48-250409-0065",
+        model: "MB-48V-100Ah-EV",
+        city: "Pune",
+        date: "2026-12-01",
+        status: "New"
+      },
+      {
+        claimNo: "WC-1006",
+        serial: "MB12-240922-0419",
+        model: "MB-12V-100Ah",
+        city: "Chennai",
+        date: "2026-11-30",
+        status: "Inspection"
+      },
+      {
+        claimNo: "WC-1007",
+        serial: "MB72-250214-0029",
+        model: "MB-72V-40Ah-EV",
+        city: "Hyderabad",
+        date: "2026-11-27",
+        status: "Approved"
+      },
+      {
+        claimNo: "WC-1008",
+        serial: "MB12-240310-0552",
+        model: "MB-12V-200Ah-Solar",
+        city: "Belagavi",
+        date: "2026-12-02",
+        status: "New"
+      },
+      {
+        claimNo: "WC-1009",
+        serial: "MB24-241205-0117",
+        model: "MB-24V-100Ah",
+        city: "Coimbatore",
+        date: "2026-11-26",
+        status: "Inspection"
+      },
+      {
+        claimNo: "WC-1010",
+        serial: "MB12-230715-0930",
+        model: "MB-12V-100Ah",
+        city: "Bengaluru",
+        date: "2026-11-22",
+        status: "Rejected"
+      },
+      {
+        claimNo: "WC-1011",
+        serial: "MB48-250601-0144",
+        model: "MB-48V-50Ah-LiFePO4",
+        city: "Kochi",
+        date: "2026-12-03",
+        status: "New"
+      },
+      {
+        claimNo: "WC-1012",
+        serial: "MB12-241011-0628",
+        model: "MB-12V-150Ah-Tubular",
+        city: "Tumakuru",
+        date: "2026-11-29",
+        status: "Approved"
+      },
+      {
+        claimNo: "WC-1013",
+        serial: "MB72-250319-0083",
+        model: "MB-72V-40Ah-EV",
+        city: "Bengaluru",
+        date: "2026-12-04",
+        status: "Inspection"
+      },
+      {
+        claimNo: "WC-1014",
+        serial: "MB24-240628-0276",
+        model: "MB-24V-150Ah",
+        city: "Shivamogga",
+        date: "2026-12-05",
+        status: "New"
+      },
+      {
+        claimNo: "WC-1015",
+        serial: "MB12-240204-0715",
+        model: "MB-12V-200Ah-Solar",
+        city: "Mysuru",
+        date: "2026-11-23",
+        status: "Approved"
+      }
+    ];
+
+    // Application State
+    let claims = structuredClone(INITIAL_CLAIMS);
+    let searchQuery = "";
+    let selectedStatus = "All";
+    let toastTimer = null;
+
+    // DOM Elements
+    const tableBody = document.getElementById("claimsTableBody");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const resultsCount = document.getElementById("resultsCount");
+    const resetDataBtn = document.getElementById("resetDataBtn");
+    const statCards = document.querySelectorAll(".stat-card");
+    const toastEl = document.getElementById("toast");
+
+    // Show subtle notification when status updates
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2400);
+    }
+
+    // Update Summary KPI Cards
+    function renderSummaryCards() {
+      const counts = {
+        Total: claims.length,
+        New: 0,
+        Inspection: 0,
+        Approved: 0,
+        Rejected: 0
+      };
+
+      for (const claim of claims) {
+        if (Object.hasOwn(counts, claim.status)) {
+          counts[claim.status]++;
+        }
+      }
+
+      document.getElementById("countTotal").textContent = counts.Total;
+      document.getElementById("countNew").textContent = counts.New;
+      document.getElementById("countInspection").textContent = counts.Inspection;
+      document.getElementById("countApproved").textContent = counts.Approved;
+      document.getElementById("countRejected").textContent = counts.Rejected;
+
+      // Highlight active summary card
+      statCards.forEach((card) => {
+        card.classList.toggle("active", card.dataset.filter === selectedStatus);
+      });
+    }
+
+    // Return badge CSS class for a given status
+    function getBadgeClass(status) {
+      switch (status) {
+        case "New": return "badge-new";
+        case "Inspection": return "badge-inspection";
+        case "Approved": return "badge-approved";
+        case "Rejected": return "badge-rejected";
+        default: return "";
+      }
+    }
+
+    // Render workflow buttons based on fixed stages: New -> Inspection -> Approved / Rejected
+    function renderActionControls(claim) {
+      if (claim.status === "New") {
+        return `
+          <div class="action-group">
+            <button type="button" class="btn-action btn-inspect" data-claim="${claim.claimNo}" data-next="Inspection">
+              Move to Inspection &rarr;
+            </button>
+          </div>
+        `;
+      }
+
+      if (claim.status === "Inspection") {
+        return `
+          <div class="action-group">
+            <button type="button" class="btn-action btn-approve" data-claim="${claim.claimNo}" data-next="Approved">
+              Approve
+            </button>
+            <button type="button" class="btn-action btn-reject" data-claim="${claim.claimNo}" data-next="Rejected">
+              Reject
+            </button>
+          </div>
+        `;
+      }
+
+      return `<span class="stage-final">Closed (${claim.status})</span>`;
+    }
+
+    // Filter and Render Table Rows
+    function renderTable() {
+      const query = searchQuery.trim().toLowerCase();
+
+      const filteredClaims = claims.filter((claim) => {
+        const matchesStatus = selectedStatus === "All" || claim.status === selectedStatus;
+        const matchesSearch =
+          query === "" ||
+          claim.claimNo.toLowerCase().includes(query) ||
+          claim.serial.toLowerCase().includes(query);
+        return matchesStatus && matchesSearch;
+      });
+
+      resultsCount.textContent = `Showing ${filteredClaims.length} of ${claims.length} claims`;
+
+      if (filteredClaims.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <p>No warranty claims match your current search or status filter.</p>
+                <button type="button" class="btn-action btn-inspect" id="clearFiltersBtn">Clear Filters</button>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = filteredClaims
+        .map(
+          (claim) => `
+          <tr>
+            <td><span class="claim-no">${claim.claimNo}</span></td>
+            <td><span class="serial-no">${claim.serial}</span></td>
+            <td>${claim.model}</td>
+            <td>${claim.city}</td>
+            <td>${claim.date}</td>
+            <td><span class="badge ${getBadgeClass(claim.status)}">${claim.status}</span></td>
+            <td>${renderActionControls(claim)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    // Full UI Refresh
+    function updateDashboard() {
+      renderSummaryCards();
+      renderTable();
+    }
+
+    // Update a single claim's status and refresh immediately
+    function advanceClaimStatus(claimNo, nextStatus) {
+      const target = claims.find((c) => c.claimNo === claimNo);
+      if (!target) return;
+
+      target.status = nextStatus;
+      updateDashboard();
+      showToast(`${claimNo} moved to ${nextStatus}`);
+    }
+
+    // Event Listeners
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderTable();
+    });
+
+    statusFilter.addEventListener("change", (e) => {
+      selectedStatus = e.target.value;
+      updateDashboard();
+    });
+
+    statCards.forEach((card) => {
+      const activateFilter = () => {
+        selectedStatus = card.dataset.filter;
+        statusFilter.value = selectedStatus;
+        updateDashboard();
+      };
+      card.addEventListener("click", activateFilter);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activateFilter();
+        }
+      });
+    });
+
+    // Event delegation for table action buttons
+    tableBody.addEventListener("click", (e) => {
+      const actionBtn = e.target.closest("button[data-claim]");
+      if (actionBtn) {
+        const { claim, next } = actionBtn.dataset;
+        advanceClaimStatus(claim, next);
+        return;
+      }
+
+      if (e.target.id === "clearFiltersBtn") {
+        searchQuery = "";
+        selectedStatus = "All";
+        searchInput.value = "";
+        statusFilter.value = "All";
+        updateDashboard();
+      }
+    });
+
+    resetDataBtn.addEventListener("click", () => {
+      claims = structuredClone(INITIAL_CLAIMS);
+      searchQuery = "";
+      selectedStatus = "All";
+      searchInput.value = "";
+      statusFilter.value = "All";
+      updateDashboard();
+      showToast("Sample data restored to initial state");
+    });
+
+    // Initial Render
+    updateDashboard();
+  </script>
+</body>
+</html>
