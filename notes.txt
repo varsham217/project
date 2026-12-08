@@ -1,0 +1,20 @@
+Megamp Software Internship Technical Task — Submission Notes
+===========================================================
+
+1. Deliverables Included
+------------------------
+- index.html   : Standalone Battery Warranty Claims Dashboard (opens directly in any browser with zero dependencies).
+- proposal.pdf : One-page backend architecture proposal covering hosting, PostgreSQL schema, and role-based access control.
+- notes.txt    : Future roadmap items and AI tool disclosure.
+
+2. What I Would Add With More Time
+----------------------------------
+- New Claim Intake Modal & Validation: Allow staff to register a new warranty claim directly from the dashboard with serial number format validation (e.g., MB12-YYMMDD-XXXX) and automatic warranty period verification.
+- Inspection Notes & Audit Drawer: Clicking a claim row would open a slide-over detail panel showing battery manufacturing metadata, technician lab notes, and a timestamped history of status transitions.
+- Persistence & API Integration: Connect the UI to the proposed REST API with optimistic UI updates, loading states, error recovery banners, and pagination/server-side filtering for thousands of claims.
+- CSV / Report Export & Sorting: Add column sorting (by date, city, or claim number) and one-click CSV export for filtered views so regional managers can share weekly reports.
+- Automated Unit & E2E Tests: Add Playwright tests verifying search, status filtering, KPI card synchronization, and state-transition guardrails.
+
+3. AI Tools Used
+----------------
+- Gemini was used to help structure the responsive CSS grid layout, verify accessibility attributes, and refine the technical wording of the one-page backend proposal. All sample data, state-transition logic, and architectural decisions were reviewed and verified manually.
